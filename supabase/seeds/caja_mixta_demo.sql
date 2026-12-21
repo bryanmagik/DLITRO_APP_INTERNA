@@ -1,4 +1,4 @@
--- Only staging suscxwjloggmbsqdlgpj. User-requested cash display sample.
+-- Only staging vbvyodvwvbsypzriortb. User-requested cash display sample.
 begin;
 do $$ begin
  assert exists(select 1 from public.turnos where id='d4300000-0000-4000-8000-000000000001' and sucursal_id='d4100000-0000-4000-8000-000000000001'), 'Missing demo shift';

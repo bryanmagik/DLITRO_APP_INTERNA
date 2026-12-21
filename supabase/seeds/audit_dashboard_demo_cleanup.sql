@@ -1,4 +1,4 @@
--- ONLY staging suscxwjloggmbsqdlgpj. Run only when asked to remove the DEMO sample.
+-- ONLY staging vbvyodvwvbsypzriortb. Run only when asked to remove the DEMO sample.
 -- Never remove real historical evidence with this script.
 begin;
 do $$ begin

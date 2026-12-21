@@ -4,7 +4,7 @@ param()
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$targetRef = 'suscxwjloggmbsqdlgpj'
+$targetRef = 'vbvyodvwvbsypzriortb'
 $productionRef = 'uwymxjmyasnlmkitzvej'
 $linkedRef = (Get-Content -Raw 'supabase\.temp\project-ref').Trim()
 if ($linkedRef -ne $targetRef -or $linkedRef -eq $productionRef) {

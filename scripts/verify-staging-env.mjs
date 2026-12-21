@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const PRODUCTION_REF = "uwymxjmyasnlmkitzvej";
-const STAGING_REF = "suscxwjloggmbsqdlgpj";
+const STAGING_REF = "vbvyodvwvbsypzriortb";
 const STAGING_URL = `https://${STAGING_REF}.supabase.co`;
 
 function parseEnv(contents) {

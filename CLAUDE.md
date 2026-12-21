@@ -30,9 +30,11 @@ Contexto de negocio y producto (no operativo) en [`docs/contexto/`](#contexto-de
 
 | Ambiente | Supabase ref |
 | --- | --- |
-| **Staging** | `suscxwjloggmbsqdlgpj` (Preview Branch `staging-security`) |
+| **Staging** | `vbvyodvwvbsypzriortb` (branch `staging`, tipo preview) |
 | **Producción** | `uwymxjmyasnlmkitzvej` (DLITRO ULTIMATE) |
 
+- Staging es una branch **preview**: se pausa sola si no se usa (despierta con la primera consulta) y puede borrarse. Si desaparece, se recrea desde el dashboard y se carga con las migraciones del repo (ver [`STAGING.md`](STAGING.md)). No trae datos de producción.
+- La staging anterior (`suscxwjloggmbsqdlgpj`, `staging-security`) ya no existe; los registros antiguos en `docs/` y `supabase/tests/results/` la mencionan como histórico.
 - Copia de trabajo: `C:\dev\DLITRO`.
 - Rama de trabajo: **`staging/security-hardening`**.
 - `main` está desactualizada: **no usarla para builds ni PRs** hasta reconciliarla.
@@ -103,8 +105,8 @@ Enum `public.rol_usuario`: `superadmin`, `admin`, `encargado`, `tomador_pedidos`
 - Preferir migraciones idempotentes y repetibles (`if not exists`, `create or replace`, `drop policy if exists`).
 - Encabezar con un comentario: regla de negocio, por qué, y decisiones tomadas.
 - Invariantes en la BD (constraints, triggers), no solo en el frontend. Dinero en `numeric` o enteros, nunca float.
-- Aplicar primero en staging (`suscxwjloggmbsqdlgpj`), apuntando explícitamente al ref, sin depender del link local.
-- **No usar `supabase db push`** hasta reconciliar el historial de migraciones entre producción y staging (ver [`docs/estado-actual.md`](docs/estado-actual.md)).
+- Aplicar primero en staging (`vbvyodvwvbsypzriortb`), confirmando antes que `supabase/.temp/project-ref` apunte a ese ref.
+- `supabase db push --linked` **solo contra staging**. **Nunca contra producción** hasta reconciliar su historial de migraciones (ver [`docs/estado-actual.md`](docs/estado-actual.md)); en producción los cambios se aplican uno a uno, con confirmación explícita.
 - `supabase/migrations_archive/` es histórico: no tocar.
 
 ## Tests SQL (`supabase/tests/`)

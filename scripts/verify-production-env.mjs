@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const PRODUCTION_REF = "uwymxjmyasnlmkitzvej";
-const STAGING_REF = "suscxwjloggmbsqdlgpj";
+// Refs de staging (actual y anterior): nunca deben aparecer en la configuracion de produccion.
+const STAGING_REFS = ["vbvyodvwvbsypzriortb", "suscxwjloggmbsqdlgpj"];
 const PRODUCTION_URL = `https://${PRODUCTION_REF}.supabase.co`;
 
 function parseEnv(contents) {
@@ -34,7 +35,7 @@ const env = parseEnv(envContents);
 const effectiveEnv = (name) => process.env[name] ?? env[name];
 const failures = [];
 
-if (envContents.includes(STAGING_REF)) {
+if (STAGING_REFS.some((ref) => envContents.includes(ref))) {
   failures.push("Se detecto la referencia de STAGING en la configuracion de produccion.");
 }
 
