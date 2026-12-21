@@ -18,7 +18,8 @@ Ambientes: staging `vbvyodvwvbsypzriortb` (branch `staging`, preview) · producc
 
 - Recreado el **2026-12-21** como branch preview `staging` (`vbvyodvwvbsypzriortb`) y cargado con las **43 migraciones del repo** (`db push --linked`).
 - Esquema de tablas verificado: **42 tablas con columnas idénticas a producción**. Funciones y políticas difieren a propósito (staging tiene el hardening, `dispatch_map_branch_directory` y `worker_prices_order_entry_read`).
-- **Sin datos**: no hay usuarios, sucursales ni productos. Pendiente: set mínimo de datos de prueba para poder iniciar sesión en la app contra staging.
+- Datos de prueba cargados con `supabase/seeds/staging_base.sql` (2026-12-21): sucursales `STAGING Centro` y `STAGING Norte`, 11 usuarios `<rol>@staging.dlitro.test` (uno por rol, más un tomador en Norte), productos `TEST …` y las tarifas de despacho de producción. La contraseña de los usuarios de prueba no está en el repo. Sin pedidos ni turnos.
+- Observación: `dueno_dlitro` no ve sucursales ni productos (0 filas por RLS). Confirmar si es intencional.
 - La staging anterior (`suscxwjloggmbsqdlgpj`) desapareció por ser preview; los registros históricos la siguen mencionando.
 
 ## Pendientes conocidos
