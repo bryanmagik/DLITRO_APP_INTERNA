@@ -36,6 +36,8 @@ import {
   precioTotalSabores,
 } from "@/lib/precioSaboresExtra";
 import { CorreccionPedidoEntregado } from "@/components/pedidos/CorreccionPedidoEntregado";
+import { ConfirmacionMontoDialog } from "@/components/pedidos/ConfirmacionMontoDialog";
+import { evaluarPago } from "@/lib/validacionPago";
 import { AjusteCostoDespacho } from "@/components/pedidos/AjusteCostoDespacho";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { loadGoogleMaps } from "@/lib/googleMaps";
@@ -693,6 +695,7 @@ function PedidoDetalleModal({
   const [pagoTarjeta, setPagoTarjeta] = useState<string>("");
   const [pagoObs, setPagoObs] = useState<string>("");
   const [pagoSaving, setPagoSaving] = useState(false);
+  const [confirmacionMontoOpen, setConfirmacionMontoOpen] = useState(false);
   const [pasoEntrega, setPasoEntrega] = useState<"jarros" | "jarros_cantidad" | "pago">("jarros");
   const [jarrosComprometidos, setJarrosComprometidos] = useState<number>(0);
   const [jarrosRealesInput, setJarrosRealesInput] = useState("0");
@@ -1056,6 +1059,7 @@ function PedidoDetalleModal({
     : totalEntrega;
   const pagoDiferencia = pagoIngresado - totalACobrar;
   const esEntregaGratuita = totalACobrar === 0;
+  const evaluacionPago = evaluarPago(totalACobrar, pagoIngresado);
 
   const notaJarrosEntrega = (): string | null => {
     if (sinJarrosDeclarados) {
@@ -1244,7 +1248,7 @@ function PedidoDetalleModal({
     onClose();
   };
 
-  const confirmarPago = async () => {
+  const confirmarPago = async (opciones?: { montoConfirmado?: boolean }) => {
     if (!pedido?.id) { toast.error("Pedido sin ID"); return; }
     if (pedido.pago_registrado) {
       toast.error("El pago ya está registrado");
@@ -1258,6 +1262,11 @@ function PedidoDetalleModal({
     if (pagoIngresado <= 0) { toast.error("Ingresá al menos un monto"); return; }
     if (pagoTr > 0 && !pagoTransferRef.trim()) { toast.error("Ingresá el N° de referencia de la transferencia"); return; }
     if (pagoDiferencia < 0 && !pagoObs.trim()) { toast.error("Indicá la observación por la diferencia"); return; }
+    // Monto inusual (propina alta o cobro muy bajo): exigir confirmación escrita antes de guardar.
+    if (evaluacionPago.requiereConfirmacion && !opciones?.montoConfirmado) {
+      setConfirmacionMontoOpen(true);
+      return;
+    }
     setPagoSaving(true);
 
     const aplicado = await aplicarJarrosAlEntregar();
@@ -2395,7 +2404,18 @@ function PedidoDetalleModal({
               )}
 
               {pasoEntrega === "pago" && !esEntregaGratuita && pagoDiferencia > 0 && (
-                <div className="text-sm text-success text-center">🎉 Propina: {fmtCLP(pagoDiferencia)}</div>
+                evaluacionPago.motivo === "propina_alta" ? (
+                  <div className="text-sm text-destructive font-semibold text-center" role="alert">
+                    ⚠ Propina inusual: {fmtCLP(pagoDiferencia)}. Revisa el monto ingresado.
+                  </div>
+                ) : (
+                  <div className="text-sm text-success text-center">🎉 Propina: {fmtCLP(pagoDiferencia)}</div>
+                )
+              )}
+              {pasoEntrega === "pago" && !esEntregaGratuita && evaluacionPago.motivo === "pago_bajo" && (
+                <div className="text-sm text-destructive font-semibold text-center" role="alert">
+                  ⚠ Lo cobrado es menos de la mitad del total. Revisa el monto ingresado.
+                </div>
               )}
               {pasoEntrega === "pago" && !esEntregaGratuita && pagoDiferencia < 0 && (
                 <div className="space-y-1">
@@ -2419,7 +2439,7 @@ function PedidoDetalleModal({
                   </Button>
                 ) : (
                 <Button
-                  onClick={confirmarPago}
+                  onClick={() => { void confirmarPago(); }}
                   disabled={pagoSaving || pagoIngresado <= 0}
                   className={pagoDiferencia < 0
                     ? "w-full bg-orange-500 hover:bg-orange-600 text-white"
@@ -2435,6 +2455,16 @@ function PedidoDetalleModal({
         </Dialog>
       </DialogContent>
     </Dialog>
+
+    <ConfirmacionMontoDialog
+      open={confirmacionMontoOpen}
+      evaluacion={evaluacionPago.requiereConfirmacion ? evaluacionPago : null}
+      onCancel={() => setConfirmacionMontoOpen(false)}
+      onConfirm={() => {
+        setConfirmacionMontoOpen(false);
+        void confirmarPago({ montoConfirmado: true });
+      }}
+    />
 
     <AlertDialog open={alertaSinDespachador} onOpenChange={setAlertaSinDespachador}>
       <AlertDialogContent className="bg-card border-border">

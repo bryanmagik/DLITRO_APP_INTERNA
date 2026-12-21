@@ -3,7 +3,7 @@
 > **Lectura obligatoria al inicio de cada sesión.** Pendientes conocidos y diferencias entre ambientes.
 > Actualizar este archivo cuando un punto se resuelva o aparezca uno nuevo.
 >
-> **Última actualización:** 21 de diciembre de 2026.
+> **Última actualización:** 21 de diciembre de 2026 (tarde).
 
 Ambientes: staging `vbvyodvwvbsypzriortb` (branch `staging`, preview) · producción `uwymxjmyasnlmkitzvej`. Ver [`CLAUDE.md`](../CLAUDE.md) y [`STAGING.md`](../STAGING.md).
 
@@ -53,7 +53,7 @@ Ambientes: staging `vbvyodvwvbsypzriortb` (branch `staging`, preview) · producc
 - **Uber y Rappi se registran con `metodo_pago = 'cortesia'` a propósito:** la plataforma cobra directo al cliente y la sucursal no recibe dinero; solo se registra la salida de producto. El `total` sí se conserva.
   - `cortesia` con tipo `local`/`puerta`/`despacho`/`retiro` y total 0 = regalo real.
   - Cualquier reporte de ventas, caja o rentabilidad debe distinguirlos por `tipo`, nunca solo por `metodo_pago`.
-- **Descuadres pago vs. total vienen de propinas, no de atomicidad:** todo lo que se ingresa sobre el total al entregar se guarda en `pagos_turno` y se marca `[PROPINA]` en `notas` (`MisPedidosTab.tsx`, cálculo `pagoDiferencia`), sin campo propio ni tope. Hay errores de digitación tomados como propina (p. ej. $115.000 registrados en un pedido de $11.500; $200.000 en uno de $14.000). Pendiente: tope/confirmación en la UI, campo `propina` separado y validación en BD.
+- **Descuadres pago vs. total vienen de propinas, no de atomicidad:** todo lo que se ingresa sobre el total al entregar se guarda en `pagos_turno` y se marca `[PROPINA]` en `notas` (`MisPedidosTab.tsx`, cálculo `pagoDiferencia`), sin campo propio ni tope. Hay errores de digitación tomados como propina (p. ej. $115.000 registrados en un pedido de $11.500; $200.000 en uno de $14.000). **Etapa 1 hecha (2026-12-21, solo frontend, pendiente de publicar):** al entregar (`MisPedidosTab`) y al crear con pago inmediato (`NuevoPedidoTab`) se exige reescribir el monto si la propina supera $5.000 o el 50 % del total, o si el cobro es menor al 50 % del total (`src/lib/validacionPago.ts`, `ConfirmacionMontoDialog`). Pendiente etapa 2: campo `propina` separado + RPC atómica de entrega (hoy se borran y reinsertan los pagos desde el navegador en dos pasos; si falla el segundo, el pedido queda sin pagos). Pendiente etapa 3: corregir el historial con `corregir_pagos_pedido_entregado`.
 - Descuento de jarros aplicado sin ajustar el pago genera descuadres negativos menores.
 - La devolución de jarros al stock se hace desde el frontend con lectura y luego escritura (`MisPedidosTab.tsx`): no es atómica y puede perder conteos con entregas simultáneas.
 - El default de `pedidos.estado` en la BD sigue siendo `'tomado'` (estado sin uso). Hoy el frontend envía `en_preparacion` explícitamente.

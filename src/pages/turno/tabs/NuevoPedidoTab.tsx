@@ -16,6 +16,8 @@ import { formatSaborExtra, normalizarTipoComanda } from "@/lib/printComanda";
 import { imprimirAmbas } from "@/services/printer";
 import { buildComandaCocinaItems, buildNotasClienteDeItem } from "@/lib/pedidoImpresion";
 import { referenciaPagoTransferencia } from "@/lib/referenciaPago";
+import { evaluarPago } from "@/lib/validacionPago";
+import { ConfirmacionMontoDialog } from "@/components/pedidos/ConfirmacionMontoDialog";
 import { cn } from "@/lib/utils";
 import { TIPO_META, type TipoPedido } from "@/lib/tiposPedido";
 import mojitoImg from "@/assets/mojito.jpg";
@@ -121,6 +123,7 @@ export default function NuevoPedidoTab({ turno }: { turno: Turno }) {
   const [notas, setNotas] = useState("");
   const [horaAgendada, setHoraAgendada] = useState<string>(""); // datetime-local string
   const [saving, setSaving] = useState(false);
+  const [confirmacionMontoOpen, setConfirmacionMontoOpen] = useState(false);
   const [agendarOpen, setAgendarOpen] = useState(false);
   const [tipoCliente, setTipoCliente] = useState<"cliente" | "trabajador">("cliente");
   const [jarrosDevueltos, setJarrosDevueltos] = useState<string>("0");
@@ -526,6 +529,7 @@ export default function NuevoPedidoTab({ turno }: { turno: Turno }) {
   const pagoYaTa = parseInt(pagoMixtoTa || "0", 10) || 0;
   const totalIngresadoYaPago = pagoYaEf + pagoYaTr + pagoYaTa;
   const diffYaPago = totalIngresadoYaPago - total;
+  const evaluacionYaPago = evaluarPago(total, totalIngresadoYaPago);
   const pagoYaCuadra = !yaPago || esExterno || (totalIngresadoYaPago > 0 && totalIngresadoYaPago >= total);
   const metodosEsperadosSeleccionados = METODOS_PAGO_ESPERADO.filter((metodo) => metodosPagoEsperados.has(metodo));
   const montosPagoEsperado = {
@@ -651,7 +655,7 @@ export default function NuevoPedidoTab({ turno }: { turno: Turno }) {
     } else { toast.error("Código incorrecto"); }
   };
 
-  const guardar = async () => {
+  const guardar = async (opciones?: { montoConfirmado?: boolean }) => {
     if (!perfil) return;
     if (tarifaPendiente) {
       toast.error(tarifasStatus !== "ready"
@@ -674,6 +678,11 @@ export default function NuevoPedidoTab({ turno }: { turno: Turno }) {
     if (!esExterno && yaPago) {
       if (totalIngresadoYaPago <= 0) { toast.error("Ingresá al menos un monto de pago"); return; }
       if (totalIngresadoYaPago < total) { toast.error(`Falta ${fmtCLP(total - totalIngresadoYaPago)}`); return; }
+      // Monto inusual (propina alta): exigir confirmación escrita antes de guardar.
+      if (evaluacionYaPago.requiereConfirmacion && !opciones?.montoConfirmado) {
+        setConfirmacionMontoOpen(true);
+        return;
+      }
     }
     if (!esExterno && !yaPago && errorPagoEsperado) {
       toast.error(errorPagoEsperado);
@@ -1518,6 +1527,18 @@ export default function NuevoPedidoTab({ turno }: { turno: Turno }) {
                     {diffYaPago === 0 && totalIngresadoYaPago > 0 && (
                       <div className="text-success font-medium text-center">✓ Pago completo</div>
                     )}
+                    {diffYaPago > 0 && (
+                      <div
+                        className={cn(
+                          "flex justify-between font-medium",
+                          evaluacionYaPago.motivo === "propina_alta" ? "text-destructive" : "text-success",
+                        )}
+                        role={evaluacionYaPago.motivo === "propina_alta" ? "alert" : undefined}
+                      >
+                        <span>{evaluacionYaPago.motivo === "propina_alta" ? "⚠ Propina inusual" : "Propina"}</span>
+                        <span className="font-mono">{fmtCLP(diffYaPago)}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -1640,6 +1661,15 @@ export default function NuevoPedidoTab({ turno }: { turno: Turno }) {
       </div>
 
       {/* Modales */}
+      <ConfirmacionMontoDialog
+        open={confirmacionMontoOpen}
+        evaluacion={evaluacionYaPago.requiereConfirmacion ? evaluacionYaPago : null}
+        onCancel={() => setConfirmacionMontoOpen(false)}
+        onConfirm={() => {
+          setConfirmacionMontoOpen(false);
+          setTimeout(() => { void guardar({ montoConfirmado: true }); }, 0);
+        }}
+      />
       <Dialog open={canjeOpen} onOpenChange={setCanjeOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Aplicar canje / cortesía</DialogTitle></DialogHeader>
